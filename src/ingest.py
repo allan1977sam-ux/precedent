@@ -149,9 +149,25 @@ def ingest_file(
     memory_ids: list[int] = []
     link_ids: list[int] = []
     if run_pipeline:
-        memory_ids = extract_memories(doc_id, db_path=db_path)
-        if memory_ids:
-            link_ids = link_memories(memory_ids, db_path=db_path)
+        try:
+            memory_ids = extract_memories(doc_id, db_path=db_path)
+            if body_text.strip() and not memory_ids:
+                with closing(db.get_conn(db_path)) as conn:
+                    db.delete_document(conn, doc_id)
+                return {
+                    "doc_id": None,
+                    "filename": filename,
+                    "status": "rolled_back",
+                    "chunks": 0,
+                    "memories": 0,
+                    "links": 0,
+                }
+            if memory_ids:
+                link_ids = link_memories(memory_ids, db_path=db_path)
+        except Exception:
+            with closing(db.get_conn(db_path)) as conn:
+                db.delete_document(conn, doc_id)
+            raise
 
     return {
         "doc_id": doc_id,
@@ -178,11 +194,24 @@ def ingest_folder(
     files = sorted(
         p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in SUPPORTED_EXTENSIONS
     )
+    total = len(files)
     results: list[dict[str, object]] = []
-    for file_path in files:
-        results.append(
-            ingest_file(file_path, db_path=db_path, force=force, run_pipeline=run_pipeline)
-        )
+    for idx, file_path in enumerate(files, start=1):
+        print(f"[{idx}/{total}] Ingesting {file_path.name}...", end=" ", flush=True)
+        try:
+            res = ingest_file(
+                file_path, db_path=db_path, force=force, run_pipeline=run_pipeline
+            )
+        except Exception:
+            print("-> FAILED (rolled back)", flush=True)
+            raise
+        if res["status"] == "skipped":
+            print("-> skipped (already ingested)", flush=True)
+        elif res["status"] == "rolled_back":
+            print("-> 0 memories (rolled back)", flush=True)
+        else:
+            print(f"-> {res['memories']} memories ({res['links']} links)", flush=True)
+        results.append(res)
     return results
 
 

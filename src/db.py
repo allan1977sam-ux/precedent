@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS chunks (
 CREATE TABLE IF NOT EXISTS memories (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     doc_id       INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-    kind         TEXT NOT NULL CHECK (kind IN ('decision', 'issue', 'solution', 'event', 'update')),
+    kind         TEXT NOT NULL CHECK (kind IN ('decision', 'issue', 'solution', 'event', 'update', 'fact', 'incident')),
     title        TEXT NOT NULL,
     summary      TEXT NOT NULL,
     reason       TEXT NOT NULL DEFAULT '',
@@ -192,29 +192,54 @@ def insert_memory(
     embedding: bytes | None = None,
 ) -> int:
     """Insert a memory row and return its ID."""
-    cur = conn.execute(
-        """
+    sql = """
         INSERT INTO memories (
             doc_id, kind, title, summary, reason, owner,
             mem_date, project, topic, source_quote, status, embedding
         )
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            doc_id,
-            kind,
-            title,
-            summary,
-            reason,
-            owner,
-            mem_date,
-            project,
-            topic,
-            source_quote,
-            status,
-            embedding,
-        ),
-    )
+        """
+    try:
+        cur = conn.execute(
+            sql,
+            (
+                doc_id,
+                kind,
+                title,
+                summary,
+                reason,
+                owner,
+                mem_date,
+                project,
+                topic,
+                source_quote,
+                status,
+                embedding,
+            ),
+        )
+    except sqlite3.IntegrityError as exc:
+        # Backward compatibility with pre-existing DBs whose CHECK excludes 'fact'/'incident'
+        if kind in {"fact", "incident"} and "CHECK constraint failed" in str(exc):
+            fallback_kind = "issue" if kind == "incident" else "event"
+            cur = conn.execute(
+                sql,
+                (
+                    doc_id,
+                    fallback_kind,
+                    title,
+                    summary,
+                    reason,
+                    owner,
+                    mem_date,
+                    project,
+                    topic,
+                    source_quote,
+                    status,
+                    embedding,
+                ),
+            )
+        else:
+            raise
     conn.commit()
     return int(cur.lastrowid)
 

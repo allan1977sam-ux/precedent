@@ -23,8 +23,8 @@ EMBED_CACHE_DIR: str = os.getenv("EMBED_CACHE_DIR") or "./models"
 DB_PATH: str = os.getenv("DB_PATH") or "precedent.sqlite"
 
 SIM_THRESHOLD: float = 0.45
-LIVE_GATE_THRESHOLD: float = 0.50
-QA_MIN_SCORE: float = 0.35
+LIVE_GATE_THRESHOLD: float = 0.72
+QA_MIN_SCORE: float = 0.72
 
 SYSTEM_GUARDRAIL: str = (
     "You are Precedent, an institutional memory assistant. "

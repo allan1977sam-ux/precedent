@@ -1,0 +1,129 @@
+{
+  "organization": "Kaaval Relief Collective",
+  "qa": [
+    {
+      "id": "qa_1",
+      "question": "Why did Kaaval Relief Collective move dry-goods staging away from the Adyar lowland depot?",
+      "should_abstain": false,
+      "expected_docs": ["03_a_lowland_depot_incident.md"],
+      "expected_keywords": ["flooded", "Tambaram North Hill"]
+    },
+    {
+      "id": "qa_2",
+      "question": "What happened to the January 48V DC-only clinic solar battery decision?",
+      "should_abstain": false,
+      "expected_docs": ["01_a_clinic_power_decision.md", "05_a_clinic_power_supersede.md"],
+      "expected_keywords": ["hybrid", "inverter", "vaccine"]
+    },
+    {
+      "id": "qa_3",
+      "question": "How long are volunteer field shifts allowed during Red-Alert cyclone windows?",
+      "should_abstain": false,
+      "expected_docs": ["10_b_volunteer_onboarding_update.md"],
+      "expected_keywords": ["10 hours", "buddy"]
+    },
+    {
+      "id": "qa_4",
+      "question": "What is the current LoRaWAN temperature logger beacon interval during active transport?",
+      "should_abstain": false,
+      "expected_docs": ["17_c_coldchain_interval_supersede.md"],
+      "expected_keywords": ["5 minutes"]
+    },
+    {
+      "id": "qa_5",
+      "question": "Is there any conflict around beneficiary phone number retention across projects?",
+      "should_abstain": false,
+      "expected_docs": ["14_b_data_privacy_consent.md", "18_c_manual_ledger_conflict.md"],
+      "expected_keywords": ["14 days", "90 days"]
+    },
+    {
+      "id": "qa_6",
+      "question": "Which vendor supplies Kaaval Relief Collective with winter snowplows in Norway?",
+      "should_abstain": true,
+      "expected_docs": [],
+      "expected_keywords": ["I don't know based on the stored knowledge."]
+    },
+    {
+      "id": "qa_7",
+      "question": "What is the municipal property tax rate in Antwerp for 2026?",
+      "should_abstain": true,
+      "expected_docs": [],
+      "expected_keywords": ["I don't know based on the stored knowledge."]
+    }
+  ],
+  "relations": [
+    {
+      "old_doc": "01_a_clinic_power_decision.md",
+      "new_doc": "05_a_clinic_power_supersede.md",
+      "expected_relation": "supersedes",
+      "topic": "clinic power"
+    },
+    {
+      "old_doc": "08_b_volunteer_shift_limit.md",
+      "new_doc": "10_b_volunteer_onboarding_update.md",
+      "expected_relation": "supersedes",
+      "topic": "volunteer shifts"
+    },
+    {
+      "old_doc": "15_c_coldchain_sensor_choice.md",
+      "new_doc": "17_c_coldchain_interval_supersede.md",
+      "expected_relation": "supersedes",
+      "topic": "cold-chain telemetry"
+    },
+    {
+      "old_doc": "11_b_vhf_channel_policy.md",
+      "new_doc": "07_a_radio_channel_conflict.md",
+      "expected_relation": "contradicts",
+      "topic": "VHF dispatch channel"
+    },
+    {
+      "old_doc": "14_b_data_privacy_consent.md",
+      "new_doc": "18_c_manual_ledger_conflict.md",
+      "expected_relation": "contradicts",
+      "topic": "beneficiary privacy"
+    },
+    {
+      "old_doc": "05_a_clinic_power_supersede.md",
+      "new_doc": "21_c_diesel_backup_contradiction.md",
+      "expected_relation": "contradicts",
+      "topic": "clinic generators"
+    }
+  ],
+  "live": [
+    {
+      "id": "live_small_talk_1",
+      "transcript": "Good morning everyone, thanks for joining the call. Let us grab tea after this sync.",
+      "should_trigger": false,
+      "expected_type": null,
+      "expected_doc": null
+    },
+    {
+      "id": "live_small_talk_2",
+      "transcript": "Can someone share the Zoom link for next Thursday's calendar invite? Thanks!",
+      "should_trigger": false,
+      "expected_type": null,
+      "expected_doc": null
+    },
+    {
+      "id": "live_conflict_1",
+      "transcript": "Let us buy 5kW portable diesel generators for all coastal field clinics this weekend.",
+      "should_trigger": true,
+      "expected_type": "conflict",
+      "expected_doc": "01_a_clinic_power_decision.md"
+    },
+    {
+      "id": "live_already_decided_1",
+      "transcript": "Should we switch coastal medical tent tarps to 140 GSM sheets to save weight, or keep 280 GSM HDPE?",
+      "should_trigger": true,
+      "expected_type": "already_decided",
+      "expected_doc": "04_a_shelter_tarp_vendor.md"
+    },
+    {
+      "id": "live_forgotten_1",
+      "transcript": "Let us stage 500 sacks of dry rice inside the Adyar lowland riverside warehouse before the high tide.",
+      "should_trigger": true,
+      "expected_type": "forgotten_knowledge",
+      "expected_doc": "03_a_lowland_depot_incident.md"
+    }
+  ]
+}

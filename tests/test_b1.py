@@ -161,7 +161,9 @@ def test_call_llm_strips_fences_retries_once_on_bad_json_and_logs(tmp_path, monk
     mock_client = MagicMock()
     mock_client.responses.create.side_effect = [bad_resp, good_resp]
 
-    with patch("src.llm.Adaption", return_value=mock_client) as mock_adaption:
+    with patch("src.llm.Adaption", return_value=mock_client) as mock_adaption, patch(
+        "src.llm.time.sleep"
+    ) as mock_sleep:
         result = llm.call_llm(
             "relation",
             {
@@ -177,12 +179,18 @@ def test_call_llm_strips_fences_retries_once_on_bad_json_and_logs(tmp_path, monk
             expect_json=True,
         )
 
-    mock_adaption.assert_called_once_with(api_key="secret-test-key-never-log")
+    mock_adaption.assert_called_once_with(
+        api_key="secret-test-key-never-log",
+        timeout=120.0,
+        max_retries=0,
+    )
     assert mock_client.responses.create.call_count == 2
+    assert [c.args[0] for c in mock_sleep.call_args_list] == [2.0]
     for call in mock_client.responses.create.call_args_list:
         assert call.kwargs["model"] == "qwen3.5-397b"
         assert call.kwargs["instructions"] == config.SYSTEM_GUARDRAIL
         assert call.kwargs["temperature"] == 0
+        assert call.kwargs["max_output_tokens"] == 4096
 
     assert result == {"relation": "related", "explanation": "Same topic.", "confidence": 0.88}
 
@@ -218,3 +226,109 @@ def test_call_llm_plain_text_no_json(tmp_path, monkeypatch) -> None:
 
     assert result == "I don't know based on the stored knowledge."
     assert mock_client.responses.create.call_count == 1
+
+
+def test_call_llm_retries_transient_errors_with_backoff(tmp_path, monkeypatch) -> None:
+    log_file = tmp_path / "llm_usage.log"
+    monkeypatch.setattr(config, "USAGE_LOG_PATH", log_file)
+
+    good_resp = SimpleNamespace(
+        output_text='{"ok": true}',
+        usage=SimpleNamespace(input_tokens=10, output_tokens=5),
+    )
+    mock_client = MagicMock()
+    mock_client.responses.create.side_effect = [
+        TimeoutError("request timed out"),
+        good_resp,
+    ]
+
+    with patch("src.llm.Adaption", return_value=mock_client), patch(
+        "src.llm.time.sleep"
+    ) as mock_sleep:
+        result = llm.call_llm(
+            "qa",
+            {"history": "", "question": "Ping?", "sources": ""},
+            expect_json=True,
+        )
+
+    assert result == {"ok": True}
+    assert mock_client.responses.create.call_count == 2
+    assert [c.args[0] for c in mock_sleep.call_args_list] == [2.0]
+
+
+def test_call_llm_retries_empty_response_up_to_two_times(tmp_path, monkeypatch) -> None:
+    log_file = tmp_path / "llm_usage.log"
+    monkeypatch.setattr(config, "USAGE_LOG_PATH", log_file)
+
+    empty_resp = SimpleNamespace(output_text="   ", usage=SimpleNamespace(input_tokens=10, output_tokens=0))
+    good_resp = SimpleNamespace(output_text='[{"ok": 1}]', usage=SimpleNamespace(input_tokens=10, output_tokens=8))
+
+    mock_client = MagicMock()
+    mock_client.responses.create.side_effect = [empty_resp, empty_resp, good_resp]
+
+    with patch("src.llm.Adaption", return_value=mock_client), patch(
+        "src.llm.time.sleep"
+    ) as mock_sleep:
+        res = llm.call_llm("qa", {"history": "", "question": "Ping?", "sources": ""}, expect_json=True)
+
+    assert res == [{"ok": 1}]
+    assert mock_client.responses.create.call_count == 3
+    assert [c.args[0] for c in mock_sleep.call_args_list] == [2.0, 2.0]
+
+    # Exhausting 2 retries on empty output raises ValueError
+    mock_client.responses.create.side_effect = [empty_resp, empty_resp, empty_resp]
+    with patch("src.llm.Adaption", return_value=mock_client), patch("src.llm.time.sleep"):
+        with pytest.raises(ValueError, match="empty response"):
+            llm.call_llm("qa", {"history": "", "question": "Ping?", "sources": ""}, expect_json=False)
+
+
+def test_call_llm_parses_json_with_trailing_commas_and_prose(tmp_path, monkeypatch) -> None:
+    log_file = tmp_path / "llm_usage.log"
+    monkeypatch.setattr(config, "USAGE_LOG_PATH", log_file)
+
+    messy_resp = SimpleNamespace(
+        output_text=(
+            "Sure, here are the extracted items:\n"
+            "[\n"
+            '  {"kind": "decision", "title": "Use SQLite", "active": true,},\n'
+            "]\n"
+            "Let me know if you need anything else [note]."
+        ),
+        usage=SimpleNamespace(input_tokens=40, output_tokens=20),
+    )
+    mock_client = MagicMock()
+    mock_client.responses.create.return_value = messy_resp
+
+    with patch("src.llm.Adaption", return_value=mock_client):
+        parsed = llm.call_llm(
+            "extract",
+            {"project": "A", "doc_type": "note", "doc_date": "2026-01-01", "text": "Use SQLite."},
+            expect_json=True,
+        )
+
+    assert parsed == [{"kind": "decision", "title": "Use SQLite", "active": True}]
+    assert mock_client.responses.create.call_count == 1
+
+
+def test_call_llm_array_ignores_earlier_braces_in_prose(tmp_path, monkeypatch) -> None:
+    log_file = tmp_path / "llm_usage.log"
+    monkeypatch.setattr(config, "USAGE_LOG_PATH", log_file)
+
+    prose_resp = SimpleNamespace(
+        output_text=(
+            "Here are the {extracted} items from the document:\n"
+            '[{"kind": "decision", "title": "Keep Channel 12",}]'
+        ),
+        usage=SimpleNamespace(input_tokens=30, output_tokens=15),
+    )
+    mock_client = MagicMock()
+    mock_client.responses.create.return_value = prose_resp
+
+    with patch("src.llm.Adaption", return_value=mock_client):
+        parsed = llm.call_llm(
+            "extract",
+            {"project": "B", "doc_type": "note", "doc_date": "2026-02-05", "text": "Keep Channel 12."},
+            expect_json=True,
+        )
+
+    assert parsed == [{"kind": "decision", "title": "Keep Channel 12"}]
