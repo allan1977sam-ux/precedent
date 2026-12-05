@@ -131,6 +131,17 @@ def get_document(conn: sqlite3.Connection, doc_id: int) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM documents WHERE id = ?", (doc_id,)).fetchone()
 
 
+def get_document_by_filename(conn: sqlite3.Connection, filename: str) -> sqlite3.Row | None:
+    """Fetch one document by unique filename."""
+    return conn.execute("SELECT * FROM documents WHERE filename = ?", (filename,)).fetchone()
+
+
+def delete_document(conn: sqlite3.Connection, doc_id: int) -> None:
+    """Delete a document and cascade to its chunks, memories, links, and retrievals."""
+    conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
+    conn.commit()
+
+
 def list_documents(conn: sqlite3.Connection, project: str | None = None) -> list[sqlite3.Row]:
     """List documents, optionally filtered by project."""
     if project:
