@@ -49,6 +49,7 @@ def answer_question(
     top_k: int = 8,
     status: str | None = None,
     keyword: str | None = None,
+    min_score: float | None = None,
 ) -> dict[str, Any]:
     """Answer a question strictly from retrieved memories and chunks, or abstain."""
     if not question or not question.strip():
@@ -78,11 +79,12 @@ def answer_question(
         ]
         chunks = [c for c in chunks if kw in c["text"].lower()]
 
+    threshold = config.QA_MIN_SCORE if min_score is None else float(min_score)
     max_score = max(
         [m["score"] for m in memories] + [c["score"] for c in chunks],
         default=0.0,
     )
-    if (not memories and not chunks) or max_score < config.QA_MIN_SCORE:
+    if (not memories and not chunks) or max_score < threshold:
         return {"answer": UNKNOWN_ANSWER, "sources": []}
 
     sources_text = _format_sources(memories, chunks)
