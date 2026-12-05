@@ -71,7 +71,7 @@ def _find_candidate_older_memories(
         return scored[:limit]
 
     same_hits = _score_and_top(same_project_rows, top_k)
-    cross_hits = _score_and_top(other_project_rows, 5)
+    cross_hits = _score_and_top(other_project_rows, max(top_k, 6))
 
     merged: list[tuple[float, object]] = []
     seen_ids: set[int] = set()
@@ -170,8 +170,11 @@ def link_memories(
                 if decision.confidence >= confidence_threshold:
                     if decision.relation == "supersedes":
                         db.update_memory_status(conn, old_mem["id"], "superseded")
-                    elif decision.relation == "contradicts" and old_mem["status"] == "active":
-                        db.update_memory_status(conn, old_mem["id"], "contradicted")
+                    elif decision.relation == "contradicts":
+                        if old_mem["status"] == "active":
+                            db.update_memory_status(conn, old_mem["id"], "contradicted")
+                        elif target_new_mem["status"] == "active":
+                            db.update_memory_status(conn, target_new_mem["id"], "contradicted")
 
     return created_link_ids
 

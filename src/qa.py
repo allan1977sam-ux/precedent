@@ -47,6 +47,8 @@ def answer_question(
     db_path: str | None = None,
     project: str | None = None,
     top_k: int = 8,
+    status: str | None = None,
+    keyword: str | None = None,
 ) -> dict[str, Any]:
     """Answer a question strictly from retrieved memories and chunks, or abstain."""
     if not question or not question.strip():
@@ -55,6 +57,7 @@ def answer_question(
     memories = retrieve.search_memories(
         question,
         project=project,
+        status=status,
         top_k=top_k,
         via="qa",
         db_path=db_path,
@@ -65,6 +68,15 @@ def answer_question(
         top_k=min(top_k, 6),
         db_path=db_path,
     )
+
+    if keyword and keyword.strip():
+        kw = keyword.strip().lower()
+        memories = [
+            m
+            for m in memories
+            if kw in f"{m['title']} {m['summary']} {m.get('source_quote', '')}".lower()
+        ]
+        chunks = [c for c in chunks if kw in c["text"].lower()]
 
     max_score = max(
         [m["score"] for m in memories] + [c["score"] for c in chunks],
@@ -98,6 +110,7 @@ def answer_question(
                 "title": m["title"],
                 "score": m["score"],
                 "snippet": m["summary"],
+                "source_quote": m.get("source_quote", ""),
             }
         )
     for c in chunks:
@@ -112,6 +125,7 @@ def answer_question(
                 "title": f"{c['filename']}#chunk-{c['idx']}",
                 "score": c["score"],
                 "snippet": c["text"],
+                "source_quote": c["text"],
             }
         )
 
