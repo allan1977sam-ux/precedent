@@ -5,3 +5,5 @@ _pycache_/
 .pytest_cache/
 models/
 llm_usage.log
+
+**/__pycache__/
