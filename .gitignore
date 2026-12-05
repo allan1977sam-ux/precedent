@@ -1,0 +1,7 @@
+.venv/
+.env
+*.sqlite
+_pycache_/
+.pytest_cache/
+models/
+llm_usage.log
