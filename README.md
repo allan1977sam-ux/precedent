@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/precedent-banner.png" alt="Precedent — Institutional Memory and Decision Lifecycle" width="100%">
+<img src="precedent-banner.png" alt="Precedent — Institutional Memory and Decision Lifecycle" width="100%">
 
 # PRECEDENT
 ### Institutional Memory & Decision Lifecycle
@@ -46,7 +46,7 @@ The project was developed for **Project Echo**, the AI-powered Organizational Me
 
 ## How it works
 
-<img src="assets/precedent-workflow.png" alt="Precedent workflow: ingest, extract, connect, retrieve and surface" width="100%">
+<img src="precedent-workflow.png" alt="Precedent workflow: ingest, extract, connect, retrieve and surface" width="100%">
 
 1. **Ingest** — Accept supported documents and meeting information.
 2. **Extract** — Parse content and use the language model to create structured memory records.
@@ -56,7 +56,7 @@ The project was developed for **Project Echo**, the AI-powered Organizational Me
 
 ## System architecture
 
-<img src="assets/precedent-architecture.png" alt="Precedent system architecture" width="100%">
+<img src="precedent-architecture.png" alt="Precedent system architecture" width="100%">
 
 ### Technology stack
 
@@ -115,18 +115,18 @@ If the dataset is not present in your checkout, use the dataset path available i
 These screenshots were captured from the Precedent application and show selected implemented workspaces.
 
 ### Memory Base
-![Memory Base](screenshots/memory-base.jpeg)
+![Memory Base](memory-base.jpeg)
 
 ### Decision Timeline
-![Decision Timeline](screenshots/decision-timeline.jpeg)
+![Decision Timeline](decision-timeline.jpeg)
 
 ### Adaptive AI
-![Adaptive AI](screenshots/adaptive-ai.jpeg)
+![Adaptive AI](adaptive-ai.jpeg)
 
 ### Evaluation
-![Evaluation](screenshots/evaluation.jpeg)
+![Evaluation](evaluation.jpeg)
 
-A second Memory Base capture is also available: [`memory-base-full.jpeg`](screenshots/memory-base-full.jpeg).
+A second Memory Base capture is also available: [`memory-base-full.jpeg`](memory-base-full.jpeg).
 
 Additional screenshots for Ask, Conflict Report, Memory Radar and Live Meeting can be added when captured.
 
